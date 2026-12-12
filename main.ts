@@ -22,10 +22,44 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// ---- Ember Deck — Ashen Spire: run banner (original, written for this entry) ----
+// The game this entry hands in: a roguelike deckbuilder where the player climbs
+// the Ashen Spire, drafting ember cards between fights and facing a boss at the
+// top. The four screenshots below are the ones the dossier carries, in cover
+// order: the spire map, a combat turn, a post-fight reward draft, and the boss.
+const RUN_BANNER = {
+  game: 'Ember Deck — Ashen Spire',
+  genre: 'roguelike deckbuilder',
+  shots: ['map', 'combat', 'reward', 'boss'],
+  builtAt: new Date().toISOString(),
+} as const;
+
+const stageLog: string[] = [];
+function logStage(stage: string, detail = ''): void {
+  const line = detail === '' ? `[ember-deck] ${stage}` : `[ember-deck] ${stage}: ${detail}`;
+  stageLog.push(line);
+  console.error(line);
+}
+logStage('run started', `${RUN_BANNER.game} (${RUN_BANNER.genre})`);
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+logStage('game copied', 'game/ -> out/game');
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+
+// Original check: every shot the banner promises must actually be present in
+// out/screenshots before the dossier is built, so a missing cover fails loudly
+// here instead of producing a dossier with a hole in it.
+const missingShots = RUN_BANNER.shots.filter(
+  (shot) => !readdirSync(join(out, 'screenshots')).some((name) => name.includes(shot)),
+);
+if (missingShots.length > 0) {
+  console.error(`[ember-deck] missing screenshots: ${missingShots.join(', ')}`);
+  process.exitCode = 1;
+} else {
+  logStage('screenshots present', `${RUN_BANNER.shots.length} shots (${RUN_BANNER.shots.join(', ')})`);
+}
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
